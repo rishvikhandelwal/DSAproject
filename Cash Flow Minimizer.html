@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cash Flow Minimizer</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#0f1b2d;--mute:#5b6678;--line:#dbe1ea;--debt:#b4472b;--debtbg:#fbeae4;--ok:#0b6b5c;--okbg:#dff3ee;--acc:#2d3fb0;--onacc:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1422;--card:#151e30;--ink:#eaf0fb;--mute:#9aa7bd;--line:#263248;--debt:#f08d6e;--debtbg:#3a1d14;--ok:#4fd1b5;--okbg:#0c3029;--acc:#8fa2ff;--onacc:#0d1422;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1422;--card:#151e30;--ink:#eaf0fb;--mute:#9aa7bd;--line:#263248;--debt:#f08d6e;--debtbg:#3a1d14;--ok:#4fd1b5;--okbg:#0c3029;--acc:#8fa2ff;--onacc:#0d1422;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:22px 16px 48px;display:grid;gap:16px}
+h1{font:600 clamp(28px,6vw,42px)/1.1 Georgia,"Iowan Old Style",serif;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:17px;margin:0 0 12px}
+.sub{color:var(--mute);margin:0;max-width:56ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.grid{display:grid;gap:16px}
+@media(min-width:760px){.two{grid-template-columns:1fr 1fr}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stats div{background:var(--bg);border-radius:10px;padding:10px 12px}
+.stats span{display:block;font-size:13px;color:var(--mute)}
+.stats b{font:600 clamp(18px,4.6vw,26px)/1.2 Georgia,serif}
+.stats .win b{color:var(--ok)}
+.graphs{display:grid;gap:10px}
+@media(min-width:640px){.graphs{grid-template-columns:1fr 1fr}}
+.gbox{border:1px solid var(--line);border-radius:12px;padding:8px}
+.gbox h3{font-size:14px;margin:2px 4px 0;font-weight:600}
+.gbox p{margin:0 4px;font-size:13px;color:var(--mute)}
+svg.gr{width:100%;height:auto;display:block;max-width:360px;margin:0 auto}
+.gr .e{fill:none;stroke-width:1.8}
+.bef .e{stroke:var(--debt)}.bef marker path{fill:var(--debt)}
+.aft .e{stroke:var(--ok)}.aft marker path{fill:var(--ok)}
+.gr .nd{fill:var(--card);stroke:var(--mute);stroke-width:1.5}
+.gr .nd.p{fill:var(--okbg);stroke:var(--ok)}.gr .nd.n{fill:var(--debtbg);stroke:var(--debt)}
+.gr text{font:600 11px system-ui,sans-serif;fill:var(--ink)}
+.gr .lb{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+form{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+@media(min-width:640px){form{grid-template-columns:1fr 1fr 130px auto}}
+label{display:grid;gap:3px;font-size:13px;color:var(--mute)}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px}
+button.go{background:var(--acc);color:var(--onacc);border-color:var(--acc);align-self:end;grid-column:1/-1}
+@media(min-width:640px){button.go{grid-column:auto}}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.err{color:var(--debt);font-size:14px;min-height:20px;margin:6px 0 0}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+li{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:8px;padding:7px 10px}
+li span{flex:1;min-width:0;overflow-wrap:anywhere}
+li em{font-style:normal;font-weight:600}
+li button{padding:0 8px;line-height:24px;font-size:18px}
+li.empty,p.empty{color:var(--mute);background:none;padding:4px 0}
+.pay{border-left:4px solid var(--ok)}
+.nr{display:grid;grid-template-columns:78px 1fr auto;gap:10px;align-items:center;padding:5px 0}
+.nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:10px;background:var(--bg);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;transition:width .3s}
+.bar .p{background:var(--ok)}.bar .n{background:var(--debt)}
+.nr b{font-size:14px;min-width:84px;text-align:right}
+b.p{color:var(--ok)}b.n{color:var(--debt)}
+ol{margin:0;padding-left:20px;display:grid;gap:6px}
+.note{font-size:14px;color:var(--mute);margin:12px 0 0}
+</style></head>
+<body><main class="wrap">
+<header><h1>Cash Flow Minimizer</h1><p class="sub">Add who owes whom. The tool nets everything out and finds the fewest payments that settle the whole group.</p></header>
+
+<section class="card">
+<div class="stats" id="stats"></div>
+<div class="graphs">
+<div class="gbox"><h3>Before: every debt</h3><p>Arrows show who owes whom</p><svg id="g1" class="gr bef" viewBox="0 0 300 300" role="img" aria-label="Debt graph before minimizing"></svg></div>
+<div class="gbox"><h3>After: settlement plan</h3><p>Same people, fewer payments</p><svg id="g2" class="gr aft" viewBox="0 0 300 300" role="img" aria-label="Debt graph after minimizing"></svg></div>
+</div>
+<div class="legend"><span><i style="background:var(--okbg);border:1.5px solid var(--ok)"></i>Gets money</span><span><i style="background:var(--debtbg);border:1.5px solid var(--debt)"></i>Owes money</span><span><i style="background:var(--card);border:1.5px solid var(--mute)"></i>Already settled</span></div>
+</section>
+
+<section class="card">
+<h2>Add a debt</h2>
+<form id="f" autocomplete="off">
+<label>Who owes<input id="from" list="names" placeholder="Asha" maxlength="20"></label>
+<label>Owes to<input id="to" list="names" placeholder="Bala" maxlength="20"></label>
+<label>Amount (₹)<input id="amt" type="number" inputmode="decimal" min="0" step="any" placeholder="250"></label>
+<button class="go" type="submit">Add debt</button>
+</form>
+<datalist id="names"></datalist>
+<p class="err" id="err" role="alert"></p>
+<div class="tools"><button type="button" id="ex">Load example</button><button type="button" id="clr">Clear all</button></div>
+<ul id="list"></ul>
+</section>
+
+<div class="grid two">
+<section class="card"><h2>Net balance of each person</h2><div id="net"></div></section>
+<section class="card"><h2>Payments to make</h2><ul id="pays"></ul></section>
+</div>
+
+<section class="card">
+<h2>How the minimizer worked this out</h2>
+<ol id="steps"></ol>
+<p class="note">The method is greedy: always match the biggest debtor with the biggest creditor. With n people it needs at most n − 1 payments and runs in O(n log n) with a heap (this demo scans the list for simplicity). Finding the absolute minimum is NP-hard, so greedy is the standard practical answer.</p>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=c=>'₹'+(c/100).toLocaleString('en-IN',{maximumFractionDigits:2});
+const EX=[['Asha','Bala',500],['Bala','Chirag',300],['Chirag','Asha',200],['Divya','Bala',150],['Chirag','Divya',400],['Bala','Asha',100]].map(([f,t,a])=>({from:f,to:t,amt:a*100}));
+let debts=[],saved=null;
+try{saved=localStorage.getItem('cfm')}catch(e){}
+try{debts=saved?JSON.parse(saved):EX.slice()}catch(e){debts=EX.slice()}
+if(!Array.isArray(debts))debts=EX.slice();
+const names=()=>[...new Set(debts.flatMap(d=>[d.from,d.to]))];
+function net(){const b={};debts.forEach(d=>{b[d.from]=(b[d.from]||0)-d.amt;b[d.to]=(b[d.to]||0)+d.amt});return b}
+function settle(b){
+ const bal={...b},out=[],steps=[];
+ for(;;){
+  let c=null,d=null;
+  Object.keys(bal).forEach(n=>{if(bal[n]>0&&(c===null||bal[n]>bal[c]))c=n;if(bal[n]<0&&(d===null||bal[n]<bal[d]))d=n});
+  if(c===null||d===null)break;
+  const a=Math.min(bal[c],-bal[d]);
+  out.push({from:d,to:c,amt:a});
+  steps.push('<b>'+esc(d)+'</b> owes the most ('+fmt(-bal[d])+') and <b>'+esc(c)+'</b> is owed the most ('+fmt(bal[c])+'). So '+esc(d)+' pays '+esc(c)+' '+fmt(a)+'.');
+  bal[c]-=a;bal[d]+=a;
+ }
+ return{out,steps};
+}
+function graph(id,ns,edges,b,k){
+ const R=22,cx=150,cy=150,r=ns.length>1?100:0,pos={};
+ ns.forEach((n,i)=>{const a=-Math.PI/2+i*2*Math.PI/ns.length;pos[n]=[cx+r*Math.cos(a),cy+r*Math.sin(a)]});
+ const m={};edges.forEach(e=>{const key=e.from+'\u0001'+e.to;(m[key]=m[key]||{from:e.from,to:e.to,amt:0}).amt+=e.amt});
+ let h='<defs><marker id="m'+k+'" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z"/></marker></defs>';
+ Object.values(m).forEach(e=>{
+  const[x1,y1]=pos[e.from],[x2,y2]=pos[e.to],dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l,nx=-uy,ny=ux;
+  const sx=x1+ux*R,sy=y1+uy*R,ex=x2-ux*(R+4),ey=y2-uy*(R+4),qx=(x1+x2)/2+nx*40,qy=(y1+y2)/2+ny*40;
+  h+='<path class="e" d="M'+sx+' '+sy+'Q'+qx+' '+qy+' '+ex+' '+ey+'" marker-end="url(#m'+k+')"/><text class="lb" x="'+(.25*sx+.5*qx+.25*ex)+'" y="'+(.25*sy+.5*qy+.25*ey)+'" text-anchor="middle" dominant-baseline="central">'+fmt(e.amt)+'</text>';
+ });
+ ns.forEach(n=>{const v=b[n]||0;h+='<circle class="nd '+(v>0?'p':v<0?'n':'')+'" cx="'+pos[n][0]+'" cy="'+pos[n][1]+'" r="'+R+'"/><text x="'+pos[n][0]+'" y="'+pos[n][1]+'" text-anchor="middle" dominant-baseline="central">'+esc(n.length>6?n.slice(0,5)+'…':n)+'</text>'});
+ $(id).innerHTML=h;
+}
+function render(){
+ const ns=names(),b=net(),{out,steps}=settle(b);
+ const before=debts.reduce((s,d)=>s+d.amt,0),after=out.reduce((s,d)=>s+d.amt,0),saved=debts.length-out.length;
+ $('#names').innerHTML=ns.map(n=>'<option value="'+esc(n)+'">').join('');
+ $('#list').innerHTML=debts.length?debts.map((d,i)=>'<li><span><b>'+esc(d.from)+'</b> owes <b>'+esc(d.to)+'</b></span><em>'+fmt(d.amt)+'</em><button type="button" aria-label="Remove this debt" onclick="del('+i+')">×</button></li>').join(''):'<li class="empty">No debts yet. Add one above or load the example.</li>';
+ $('#stats').innerHTML='<div class="win"><span>Payments</span><b>'+debts.length+' → '+out.length+'</b></div><div><span>Money moved</span><b>'+fmt(before)+' → '+fmt(after)+'</b></div><div><span>'+(saved>0?'Payments saved':'People')+'</span><b>'+(saved>0?saved:ns.length)+'</b></div>';
+ const max=Math.max(1,...Object.values(b).map(Math.abs));
+ $('#net').innerHTML=ns.slice().sort((x,y)=>b[y]-b[x]).map(n=>{const v=b[n],c=v>0?'p':v<0?'n':'';return '<div class="nr"><span class="nm">'+esc(n)+'</span><span class="bar"><i class="'+c+'" style="width:'+Math.abs(v)/max*100+'%"></i></span><b class="'+c+'">'+(v>0?'gets '+fmt(v):v<0?'owes '+fmt(-v):'settled')+'</b></div>'}).join('')||'<p class="empty">Add a debt to see balances.</p>';
+ $('#pays').innerHTML=out.length?out.map(p=>'<li class="pay"><span><b>'+esc(p.from)+'</b> pays <b>'+esc(p.to)+'</b></span><em>'+fmt(p.amt)+'</em></li>').join(''):'<li class="empty">'+(debts.length?'Everyone is already settled. No payments needed.':'Add a debt to see the plan.')+'</li>';
+ $('#steps').innerHTML=steps.length?steps.map(s=>'<li style="display:list-item;background:none;padding:0">'+s+'</li>').join(''):'<li style="background:none;padding:0;color:var(--mute)">Nothing to do yet.</li>';
+ graph('#g1',ns,debts,b,'b');graph('#g2',ns,out,b,'a');
+}
+function go(){try{localStorage.setItem('cfm',JSON.stringify(debts))}catch(e){}render()}
+function del(i){debts.splice(i,1);go()}
+function canon(s){s=s.trim().replace(/\s+/g,' ');return names().find(n=>n.toLowerCase()===s.toLowerCase())||s}
+$('#f').addEventListener('submit',e=>{
+ e.preventDefault();
+ const f=canon($('#from').value),t=canon($('#to').value),a=parseFloat($('#amt').value),er=$('#err');
+ if(!f||!t){er.textContent='Enter both names.';return}
+ if(f.toLowerCase()===t.toLowerCase()){er.textContent='A person can’t owe themselves. Use two different names.';return}
+ if(!(a>0)){er.textContent='Enter an amount above zero.';return}
+ debts.push({from:f,to:t,amt:Math.round(a*100)});er.textContent='';
+ $('#amt').value='';$('#from').focus();go();
+});
+$('#ex').onclick=()=>{debts=EX.slice();$('#err').textContent='';go()};
+$('#clr').onclick=()=>{debts=[];$('#err').textContent='';go()};
+render();
+</script></body></html>
